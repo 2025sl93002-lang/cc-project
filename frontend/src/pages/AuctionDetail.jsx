@@ -112,6 +112,10 @@ const AuctionDetail = () => {
       });
       toast.success("Bid placed successfully!");
       setBidAmount((parseFloat(bidAmount) + auction.min_bid_increment).toFixed(2));
+      
+      // Refresh auction details and bid history immediately
+      await fetchAuction();
+      await fetchBids();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to place bid");
     }
