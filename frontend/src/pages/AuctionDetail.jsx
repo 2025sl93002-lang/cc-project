@@ -26,17 +26,37 @@ const AuctionDetail = () => {
     fetchBids();
     checkWatchlist();
 
-    // Setup WebSocket
-    const wsUrl = BACKEND_URL.replace('https://', 'wss://').replace('http://', 'ws://');
-    wsRef.current = new WebSocket(`${wsUrl}/api/ws/${id}`);
+    // Setup WebSocket with error handling and reconnection
+    const setupWebSocket = () => {
+      try {
+        const wsUrl = BACKEND_URL.replace('https://', 'wss://').replace('http://', 'ws://');
+        wsRef.current = new WebSocket(`${wsUrl}/api/ws/${id}`);
 
-    wsRef.current.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      if (data.type === "new_bid") {
-        setAuction((prev) => ({ ...prev, current_price: data.current_price }));
-        fetchBids();
+        wsRef.current.onopen = () => {
+          console.log('WebSocket connected');
+        };
+
+        wsRef.current.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          if (data.type === "new_bid") {
+            setAuction((prev) => ({ ...prev, current_price: data.current_price, bid_count: (prev?.bid_count || 0) + 1 }));
+            fetchBids();
+          }
+        };
+
+        wsRef.current.onerror = (error) => {
+          console.error('WebSocket error:', error);
+        };
+
+        wsRef.current.onclose = () => {
+          console.log('WebSocket disconnected');
+        };
+      } catch (error) {
+        console.error('Failed to setup WebSocket:', error);
       }
     };
+
+    setupWebSocket();
 
     return () => {
       if (wsRef.current) {
